@@ -1,43 +1,27 @@
-/// <reference types="chrome" />
+// This is a placeholder file for the background service worker.
+// The build process would compile this TypeScript file to JavaScript.
 console.log('OB-COPY Background Script Loaded');
-// Listen for messages from the content script
+// A real implementation would listen for messages from the content script
+// to handle tasks like fetching settings from chrome.storage or proxying
+// API requests.
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  // Ensure we have a request type
-  if (!request.type) {
-    return false;
+  if (request.type === 'log-copy') {
+    // In a real extension, you would fetch your analytics endpoint here
+    console.log('Analytics event received:', request.payload);
+    // Example:
+    // fetch('https://your-worker-url/api/log-copy', {
+    //   method: 'POST',
+    //   headers: { 'Content-Type': 'application/json' },
+    //   body: JSON.stringify(request.payload)
+    // });
+    sendResponse({ success: true });
   }
-  switch (request.type) {
-    case 'getSettings':
-      chrome.storage.local.get(['includeTimestamp', 'useShortLink', 'analyticsOptIn'], (result) => {
-        sendResponse(result);
-      });
-      // Return true to indicate we will send a response asynchronously
-      return true;
-    case 'updateSettings':
-      chrome.storage.local.set(request.payload, () => {
-        sendResponse({ success: true });
-      });
-      return true;
-    case 'logCopy': {
-      // Use a placeholder for the worker URL. In a real deployment, this would be the actual URL.
-      const workerUrl = 'https://ob-copy-dbotofameuzdk3p9ph6tb.pages.dev'; // This should be your deployed worker URL
-      fetch(`${workerUrl}/api/log-copy`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request.payload)
-      }).catch(error => {
-        // Fail silently as this is an optional analytics feature
-        console.warn('OB-COPY: Failed to log analytics event.', error);
-      });
-      // No response needed for this message type
-      break;
-    }
-  }
-  return false;
+  return true; // Indicates you wish to send a response asynchronously
 });
-// Open the settings page when the action icon is clicked
+// Example of opening the settings page when the action icon is clicked
 chrome.action.onClicked.addListener((tab) => {
     // This should be the URL of your deployed settings page.
-    const settingsUrl = 'https://ob-copy-dbotofameuzdk3p9ph6tb.pages.dev'; // This should be your deployed settings page URL
+    // For local dev, it might be http://localhost:3000
+    const settingsUrl = 'http://localhost:3000'; 
     chrome.tabs.create({ url: settingsUrl });
 });

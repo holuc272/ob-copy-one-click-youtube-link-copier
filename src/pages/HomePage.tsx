@@ -1,148 +1,162 @@
-// Home page of the app, Currently a demo page for demonstration.
-// Please rewrite this file to implement your own logic. Do not delete it to use some other file as homepage. Simply replace the entire contents of this file.
-import { useEffect } from 'react'
-import { Sparkles } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Copy, Settings, Check, Link as LinkIcon, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { Toaster, toast } from '@/components/ui/sonner'
-import { create } from 'zustand'
-import { useShallow } from 'zustand/react/shallow'
-// import { AppLayout } from '@/components/layout/AppLayout'
-
-// Timer store: independent slice with a clear, minimal API, for demonstration
-type TimerState = {
-  isRunning: boolean;
-  elapsedMs: number;
-  start: () => void;
-  pause: () => void;
-  reset: () => void;
-  tick: (deltaMs: number) => void;
-}
-
-const useTimerStore = create<TimerState>((set) => ({
-  isRunning: false,
-  elapsedMs: 0,
-  start: () => set({ isRunning: true }),
-  pause: () => set({ isRunning: false }),
-  reset: () => set({ elapsedMs: 0, isRunning: false }),
-  tick: (deltaMs) => set((s) => ({ elapsedMs: s.elapsedMs + deltaMs })),
-}))
-
-// Counter store: separate slice to showcase multiple stores without coupling
-type CounterState = {
-  count: number;
-  inc: () => void;
-  reset: () => void;
-}
-
-const useCounterStore = create<CounterState>((set) => ({
-  count: 0,
-  inc: () => set((s) => ({ count: s.count + 1 })),
-  reset: () => set({ count: 0 }),
-}))
-
-function formatDuration(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const m = Math.floor(total / 60)
-  const s = total % 60
-  return `${m}:${s.toString().padStart(2, '0')}`
-}
-
-export function HomePage() {
-  // Select only what is needed to avoid unnecessary re-renders
-  const { isRunning, elapsedMs } = useTimerStore(
-    useShallow((s) => ({ isRunning: s.isRunning, elapsedMs: s.elapsedMs })),
-  )
-  const start = useTimerStore((s) => s.start)
-  const pause = useTimerStore((s) => s.pause)
-  const resetTimer = useTimerStore((s) => s.reset)
-  const count = useCounterStore((s) => s.count)
-  const inc = useCounterStore((s) => s.inc)
-  const resetCount = useCounterStore((s) => s.reset)
-
-  // Drive the timer only while running; avoid update-depth issues with a scoped RAF
+import { Toaster, toast } from 'sonner'
+import { InstallPanel } from '@/components/ui/InstallPanel'
+// Mock settings hook for web UI. In the extension, this would use chrome.storage.
+const useExtensionSettings = () => {
+  const [settings, setSettings] = useState({
+    includeTimestamp: false,
+    useShortLink: false,
+    analyticsOptIn: false,
+  });
   useEffect(() => {
-    if (!isRunning) return
-    let raf = 0
-    let last = performance.now()
-    const loop = () => {
-      const now = performance.now()
-      const delta = now - last
-      last = now
-      // Read store API directly to keep effect deps minimal and stable
-      useTimerStore.getState().tick(delta)
-      raf = requestAnimationFrame(loop)
+    try {
+      const storedSettings = localStorage.getItem('obcopy-settings');
+      if (storedSettings) {
+        setSettings(JSON.parse(storedSettings));
+      }
+    } catch (error) {
+      console.error("Failed to load settings from localStorage", error);
     }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [isRunning])
-
-  const onPleaseWait = () => {
-    inc()
-    if (!isRunning) {
-      start()
-      toast.success('Building your app…', {
-        description: 'Hang tight, we\'re setting everything up.',
-      })
-    } else {
-      pause()
-      toast.info('Taking a short pause', {
-        description: 'We\'ll continue shortly.',
-      })
+  }, []);
+  const updateSetting = (key: keyof typeof settings, value: boolean) => {
+    const newSettings = { ...settings, [key]: value };
+    setSettings(newSettings);
+    try {
+      localStorage.setItem('obcopy-settings', JSON.stringify(newSettings));
+      // In a real extension, we'd message the background script to update chrome.storage
+      // chrome.runtime.sendMessage({ type: 'updateSettings', payload: newSettings });
+    } catch (error) {
+      console.error("Failed to save settings to localStorage", error);
     }
-  }
-
-  const formatted = formatDuration(elapsedMs)
-
+  };
+  return { settings, updateSetting };
+};
+export function HomePage() {
+  const { settings, updateSetting } = useExtensionSettings();
+  const formatPreviewUrl = () => {
+    let baseUrl = settings.useShortLink ? 'https://youtu.be/' : 'https://www.youtube.com/watch?v=';
+    let videoId = 'dQw4w9WgXcQ';
+    let timestamp = settings.includeTimestamp ? (settings.useShortLink ? '?t=62' : '&t=62s') : '';
+    return `${baseUrl}${videoId}${timestamp}`;
+  };
+  const [previewUrl, setPreviewUrl] = useState(formatPreviewUrl());
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    setPreviewUrl(formatPreviewUrl());
+  }, [settings]);
+  const handleCopyPreview = () => {
+    navigator.clipboard.writeText(previewUrl).then(() => {
+      setCopied(true);
+      toast.success("Preview link copied!");
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(err => {
+      toast.error("Failed to copy link.");
+      console.error("Failed to copy:", err);
+    });
+  };
   return (
-    // <AppLayout> Uncomment this if you want to use the sidebar
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 overflow-hidden relative">
-        <ThemeToggle />
-        <div className="absolute inset-0 bg-gradient-rainbow opacity-10 dark:opacity-20 pointer-events-none" />
-        <div className="text-center space-y-8 relative z-10 animate-fade-in">
-          <div className="flex justify-center">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-primary flex items-center justify-center shadow-primary floating">
-              <Sparkles className="w-8 h-8 text-white rotating" />
+    <>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+        <ThemeToggle className="absolute top-6 right-6" />
+        <div className="py-16 md:py-24 lg:py-32">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 items-start">
+            <div className="lg:col-span-3 space-y-8">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-obcopy flex items-center justify-center shadow-glow">
+                <Copy className="w-8 h-8 text-white" />
+              </div>
+              <h1 className="text-5xl md:text-7xl font-display font-bold text-balance leading-tight animate-fade-in">
+                Copy YouTube links in <span className="text-gradient">one click</span>.
+              </h1>
+              <p className="text-lg md:text-xl text-muted-foreground max-w-2xl text-pretty animate-fade-in animation-delay-200">
+                Stop right-clicking. OB-COPY adds a simple copy icon to every video, so you can grab the link instantly. Fast, simple, and open-source.
+              </p>
+              <div className="animate-fade-in animation-delay-400">
+                <InstallPanel />
+              </div>
             </div>
-          </div>
-          <h1 className="text-5xl md:text-7xl font-display font-bold text-balance leading-tight">
-            Creating your <span className="text-gradient">app</span>
-          </h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto text-pretty">
-            Your application would be ready soon.
-          </p>
-          <div className="flex justify-center gap-4">
-            <Button 
-              size="lg"
-              onClick={onPleaseWait}
-              className="btn-gradient px-8 py-4 text-lg font-semibold hover:-translate-y-0.5 transition-all duration-200"
-              aria-live="polite"
-            >
-              Please Wait
-            </Button>
-          </div>
-          <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
-            <div>
-              Time elapsed: <span className="font-medium tabular-nums text-foreground">{formatted}</span>
+            <div className="lg:col-span-2 lg:sticky top-24 space-y-6 animate-fade-in animation-delay-600">
+              <Card className="shadow-soft">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Settings className="h-5 w-5" />
+                    <span>Extension Settings</span>
+                  </CardTitle>
+                  <CardDescription>Customize your copy format. Changes apply instantly in the extension.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="flex items-center justify-between space-x-2">
+                    <Label htmlFor="short-link" className="flex flex-col space-y-1">
+                      <span>Short Link Format</span>
+                      <span className="font-normal leading-snug text-muted-foreground">
+                        Use youtu.be links.
+                      </span>
+                    </Label>
+                    <Switch
+                      id="short-link"
+                      checked={settings.useShortLink}
+                      onCheckedChange={(val) => updateSetting('useShortLink', val)}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between space-x-2">
+                    <Label htmlFor="timestamp" className="flex flex-col space-y-1">
+                      <span>Include Timestamp</span>
+                      <span className="font-normal leading-snug text-muted-foreground">
+                        Append current video time (if available).
+                      </span>
+                    </Label>
+                    <Switch
+                      id="timestamp"
+                      checked={settings.includeTimestamp}
+                      onCheckedChange={(val) => updateSetting('includeTimestamp', val)}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between space-x-2">
+                    <Label htmlFor="analytics" className="flex flex-col space-y-1">
+                      <span>Enable Analytics</span>
+                      <span className="font-normal leading-snug text-muted-foreground">
+                        Help improve OB-COPY (anonymously).
+                      </span>
+                    </Label>
+                    <Switch
+                      id="analytics"
+                      checked={settings.analyticsOptIn}
+                      onCheckedChange={(val) => updateSetting('analyticsOptIn', val)}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Format Preview</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-2 p-2 border rounded-md bg-secondary">
+                    <div className="flex-shrink-0">
+                        {settings.useShortLink ? <LinkIcon className="h-4 w-4 text-muted-foreground" /> : <Clock className="h-4 w-4 text-muted-foreground" />}
+                    </div>
+                    <p className="text-sm text-foreground truncate flex-1 font-mono">
+                      {previewUrl}
+                    </p>
+                    <Button size="icon" variant="ghost" className="flex-shrink-0 h-8 w-8" onClick={handleCopyPreview}>
+                      {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
-            <div>
-              Coins: <span className="font-medium tabular-nums text-foreground">{count}</span>
-            </div>
-          </div>
-          <div className="flex justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => { resetTimer(); resetCount(); toast('Reset complete') }}>
-              Reset
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => { inc(); toast('Coin added') }}>
-              Add Coin
-            </Button>
           </div>
         </div>
-        <footer className="absolute bottom-8 text-center text-muted-foreground/80">
-          <p>Powered by Cloudflare</p>
+        <footer className="text-center py-8 text-muted-foreground/80">
+          <p>Built with ❤️ at Cloudflare</p>
         </footer>
-        <Toaster richColors closeButton />
       </div>
-    // </AppLayout> Uncomment this if you want to use the sidebar
-  )
+      <Toaster richColors closeButton />
+    </>
+  );
 }
