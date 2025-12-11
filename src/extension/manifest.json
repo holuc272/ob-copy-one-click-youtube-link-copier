@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "OB-COPY",
+  "version": "1.0.0",
+  "description": "A polished Chrome extension to copy YouTube links with one click.",
+  "permissions": ["storage", "scripting", "activeTab"],
+  "host_permissions": ["https://www.youtube.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["content-script.js"],
+      "css": ["content-style.css"]
+    }
+  ],
+  "action": {
+    "default_title": "OB-COPY Settings"
+  }
+}
