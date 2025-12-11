@@ -18,7 +18,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse({ success: true });
       });
       return true;
-    case 'logCopy':
+    case 'logCopy': {
       // Use a placeholder for the worker URL. In a real deployment, this would be the actual URL.
       const workerUrl = 'https://ob-copy-dbotofameuzdk3p9ph6tb.pages.dev'; // This should be your deployed worker URL
       fetch(`${workerUrl}/api/log-copy`, {
@@ -31,6 +31,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       });
       // No response needed for this message type
       break;
+    }
   }
   return false;
 });

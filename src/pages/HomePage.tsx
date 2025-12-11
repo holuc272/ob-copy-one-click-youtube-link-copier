@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Copy, Settings, Check, Link as LinkIcon, Clock, BarChart2 } from 'lucide-react'
+import { Copy, Settings, Check, Link as LinkIcon, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Toaster, toast } from 'sonner'
-import { InstallPanel } from '@/components/ui/InstallPanel'
 import { motion } from 'framer-motion'
+import { NavigationHeader } from '@/components/NavigationHeader'
+import { Link } from 'react-router-dom'
 // Mock settings hook for web UI. In the extension, this would use chrome.storage.
 const useExtensionSettings = () => {
   const [settings, setSettings] = useState({
@@ -80,8 +81,9 @@ export function HomePage() {
   };
   return (
     <>
+      <NavigationHeader />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        <ThemeToggle className="absolute top-6 right-6" />
+        <ThemeToggle className="absolute top-4 right-4" />
         <div className="py-16 md:py-24 lg:py-32">
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 items-start">
             <motion.div
@@ -100,7 +102,9 @@ export function HomePage() {
                 Stop right-clicking. OB-COPY adds a simple copy icon to every video, so you can grab the link instantly. Fast, simple, and open-source.
               </motion.p>
               <motion.div variants={itemVariants}>
-                <InstallPanel settings={settings} />
+                <Button asChild size="lg" className="btn-gradient">
+                  <Link to="/install">Get Started - View Install Guide</Link>
+                </Button>
               </motion.div>
             </motion.div>
             <motion.div
@@ -175,20 +179,6 @@ export function HomePage() {
                       {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BarChart2 className="h-5 w-5" />
-                    <span>Analytics Summary</span>
-                  </CardTitle>
-                  <CardDescription>Anonymized usage data. (Mock data for now)</CardDescription>
-                </CardHeader>
-                <CardContent className="text-center text-muted-foreground">
-                  <p>Analytics view coming soon!</p>
-                  <p className="text-2xl font-bold text-foreground mt-2">0</p>
-                  <p className="text-sm">Total links copied</p>
                 </CardContent>
               </Card>
             </motion.div>

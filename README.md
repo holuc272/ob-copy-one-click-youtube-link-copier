@@ -14,7 +14,7 @@ The companion web UI is a beautiful, responsive settings dashboard built with mo
 - **Mobile-Responsive**: Works seamlessly across devices, with touch-friendly interactions.
 - **Production-Ready**: Zero runtime errors, accessible, performant, and follows best practices for Chrome extensions.
 ## Technology Stack
-- **Frontend**: React 18, React Router 6, shadcn/ui (Radix UI primitives), Tailwind CSS 3, Framer Motion (animations), Lucide React (icons), Sonner (toasts).
+- **Frontend**: React 18, React Router 6, shadcn/ui (Radix UI primitives), Tailwind CSS 3, Framer Motion (animations), Lucide React (icons), Sonner (toasts), Recharts (charts).
 - **Build Tools**: Vite (fast bundling), TypeScript (type safety).
 - **Backend**: Cloudflare Workers (Hono for API routes, CORS-enabled endpoints for analytics).
 - **Extension-Specific**: WebExtension Polyfill (cross-browser API consistency), Chrome Storage API (local settings persistence).
@@ -39,6 +39,12 @@ The companion web UI is a beautiful, responsive settings dashboard built with mo
     bun run build
     ```
     This command builds both the web application and the extension files into the `dist` directory.
+## Multi-Page Settings UI
+The settings dashboard is a full web application with multiple pages:
+-   **Home (`/`)**: The main landing page with the hero introduction and core extension settings.
+-   **Install & Usage (`/install`)**: A detailed guide on how to load the extension, test its functionality, and troubleshoot common issues.
+-   **Analytics (`/analytics`)**: A dashboard (with mock data) showing usage statistics like popular link formats and copy trends.
+You can access the settings page by clicking the OB-COPY icon in your Chrome extensions toolbar.
 ## Installation for Chrome Extension
 ### Load Unpacked Extension (Development)
 1.  Open Chrome and navigate to `chrome://extensions/`.
@@ -65,7 +71,7 @@ The companion web UI is a beautiful, responsive settings dashboard built with mo
     ```
     bun run build
     ```
-2.  **Create a ZIP file**: Compress the entire `dist` folder into a single ZIP file.
+2.  **Create a ZIP file**: Compress the entire `dist` folder into a single ZIP file. Make sure `manifest.json` is at the root of the zip.
 3.  **Upload to Developer Dashboard**: Upload the ZIP file to the Chrome Web Store Developer Dashboard for review and publishing.
 4.  **Permissions Required**: `storage`, `scripting`, `activeTab` (host: `https://www.youtube.com/*`).
 ## Deployment
@@ -78,4 +84,4 @@ The companion web UI is a beautiful, responsive settings dashboard built with mo
     wrangler deploy
     ```
     This deploys the Hono app from `worker/index.ts`, including the `/api/log-copy` endpoint.
-Built with ❤��� at Cloudflare.
+Built with ❤️ at Cloudflare.
