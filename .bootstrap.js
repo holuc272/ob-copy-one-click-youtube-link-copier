@@ -78,7 +78,8 @@ function updateWranglerJsonc() {
 
 function runSetupCommands() {
     const commands = [
-    "bun add webextension-polyfill@^0.10.0"
+    "bun add webextension-polyfill@^0.10.0",
+    "bun install @hono/zod-validator"
 ];
     
     if (commands.length === 0) {
