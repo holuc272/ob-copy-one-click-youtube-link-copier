@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { Copy, Settings, Check, Link as LinkIcon, Clock } from 'lucide-react'
+import { useState, useEffect, useCallback } from 'react'
+import { Copy, Settings, Check, Link as LinkIcon, Clock, BarChart2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Toaster, toast } from 'sonner'
 import { InstallPanel } from '@/components/ui/InstallPanel'
+import { motion } from 'framer-motion'
 // Mock settings hook for web UI. In the extension, this would use chrome.storage.
 const useExtensionSettings = () => {
   const [settings, setSettings] = useState({
@@ -25,31 +26,48 @@ const useExtensionSettings = () => {
     }
   }, []);
   const updateSetting = (key: keyof typeof settings, value: boolean) => {
-    const newSettings = { ...settings, [key]: value };
-    setSettings(newSettings);
-    try {
-      localStorage.setItem('obcopy-settings', JSON.stringify(newSettings));
-      // In a real extension, we'd message the background script to update chrome.storage
-      // chrome.runtime.sendMessage({ type: 'updateSettings', payload: newSettings });
-    } catch (error) {
-      console.error("Failed to save settings to localStorage", error);
-    }
+    setSettings(prevSettings => {
+      const newSettings = { ...prevSettings, [key]: value };
+      try {
+        localStorage.setItem('obcopy-settings', JSON.stringify(newSettings));
+        if (window.chrome && window.chrome.runtime && window.chrome.runtime.sendMessage) {
+          window.chrome.runtime.sendMessage({ type: 'updateSettings', payload: newSettings });
+        }
+      } catch (error) {
+        console.error("Failed to save settings to localStorage", error);
+      }
+      return newSettings;
+    });
   };
   return { settings, updateSetting };
 };
+const heroVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      staggerChildren: 0.1,
+    },
+  },
+};
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+};
 export function HomePage() {
   const { settings, updateSetting } = useExtensionSettings();
-  const formatPreviewUrl = () => {
+  const formatPreviewUrl = useCallback(() => {
     let baseUrl = settings.useShortLink ? 'https://youtu.be/' : 'https://www.youtube.com/watch?v=';
     let videoId = 'dQw4w9WgXcQ';
     let timestamp = settings.includeTimestamp ? (settings.useShortLink ? '?t=62' : '&t=62s') : '';
     return `${baseUrl}${videoId}${timestamp}`;
-  };
+  }, [settings.useShortLink, settings.includeTimestamp]);
   const [previewUrl, setPreviewUrl] = useState(formatPreviewUrl());
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     setPreviewUrl(formatPreviewUrl());
-  }, [settings]);
+  }, [formatPreviewUrl]);
   const handleCopyPreview = () => {
     navigator.clipboard.writeText(previewUrl).then(() => {
       setCopied(true);
@@ -66,21 +84,31 @@ export function HomePage() {
         <ThemeToggle className="absolute top-6 right-6" />
         <div className="py-16 md:py-24 lg:py-32">
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 items-start">
-            <div className="lg:col-span-3 space-y-8">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-obcopy flex items-center justify-center shadow-glow">
+            <motion.div
+              className="lg:col-span-3 space-y-8"
+              variants={heroVariants}
+              initial="hidden"
+              animate="visible"
+            >
+              <motion.div variants={itemVariants} className="w-16 h-16 rounded-2xl bg-gradient-obcopy flex items-center justify-center shadow-glow">
                 <Copy className="w-8 h-8 text-white" />
-              </div>
-              <h1 className="text-5xl md:text-7xl font-display font-bold text-balance leading-tight animate-fade-in">
+              </motion.div>
+              <motion.h1 variants={itemVariants} className="text-5xl md:text-7xl font-display font-bold text-balance leading-tight">
                 Copy YouTube links in <span className="text-gradient">one click</span>.
-              </h1>
-              <p className="text-lg md:text-xl text-muted-foreground max-w-2xl text-pretty animate-fade-in animation-delay-200">
+              </motion.h1>
+              <motion.p variants={itemVariants} className="text-lg md:text-xl text-muted-foreground max-w-2xl text-pretty">
                 Stop right-clicking. OB-COPY adds a simple copy icon to every video, so you can grab the link instantly. Fast, simple, and open-source.
-              </p>
-              <div className="animate-fade-in animation-delay-400">
-                <InstallPanel />
-              </div>
-            </div>
-            <div className="lg:col-span-2 lg:sticky top-24 space-y-6 animate-fade-in animation-delay-600">
+              </motion.p>
+              <motion.div variants={itemVariants}>
+                <InstallPanel settings={settings} />
+              </motion.div>
+            </motion.div>
+            <motion.div
+              className="lg:col-span-2 lg:sticky top-24 space-y-6"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4, duration: 0.5 }}
+            >
               <Card className="shadow-soft">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -91,7 +119,7 @@ export function HomePage() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="flex items-center justify-between space-x-2">
-                    <Label htmlFor="short-link" className="flex flex-col space-y-1">
+                    <Label htmlFor="short-link" className="flex flex-col space-y-1 cursor-pointer">
                       <span>Short Link Format</span>
                       <span className="font-normal leading-snug text-muted-foreground">
                         Use youtu.be links.
@@ -104,7 +132,7 @@ export function HomePage() {
                     />
                   </div>
                   <div className="flex items-center justify-between space-x-2">
-                    <Label htmlFor="timestamp" className="flex flex-col space-y-1">
+                    <Label htmlFor="timestamp" className="flex flex-col space-y-1 cursor-pointer">
                       <span>Include Timestamp</span>
                       <span className="font-normal leading-snug text-muted-foreground">
                         Append current video time (if available).
@@ -117,7 +145,7 @@ export function HomePage() {
                     />
                   </div>
                   <div className="flex items-center justify-between space-x-2">
-                    <Label htmlFor="analytics" className="flex flex-col space-y-1">
+                    <Label htmlFor="analytics" className="flex flex-col space-y-1 cursor-pointer">
                       <span>Enable Analytics</span>
                       <span className="font-normal leading-snug text-muted-foreground">
                         Help improve OB-COPY (anonymously).
@@ -149,7 +177,21 @@ export function HomePage() {
                   </div>
                 </CardContent>
               </Card>
-            </div>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <BarChart2 className="h-5 w-5" />
+                    <span>Analytics Summary</span>
+                  </CardTitle>
+                  <CardDescription>Anonymized usage data. (Mock data for now)</CardDescription>
+                </CardHeader>
+                <CardContent className="text-center text-muted-foreground">
+                  <p>Analytics view coming soon!</p>
+                  <p className="text-2xl font-bold text-foreground mt-2">0</p>
+                  <p className="text-sm">Total links copied</p>
+                </CardContent>
+              </Card>
+            </motion.div>
           </div>
         </div>
         <footer className="text-center py-8 text-muted-foreground/80">
